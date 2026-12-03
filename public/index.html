@@ -1,43 +1,524 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AJAX Polling vs WebSockets — Live Classroom Demo</title>
-<link rel="stylesheet" href="styles.css">
-</head>
-<body>
-<main class="shell">
-  <header class="hero">
-    <div class="eyebrow">INTERACTIVE COMPUTER SCIENCE LAB <span class="spark">✦</span> NO CODING REQUIRED TO DEMO</div>
-    <h1>Two ways computers <em>talk.</em></h1>
-    <p>Watch what happens when a teacher sends a new announcement. One browser keeps asking. The other stays connected.</p>
-  </header>
-  <section class="teacher" aria-labelledby="teacherTitle">
-    <div class="teacher-copy"><div class="teacher-icon">📣</div><div><h2 id="teacherTitle">Teacher's announcement board</h2><p>Send one message. Both methods must get it — but how?</p></div></div>
-    <form id="announceForm"><label class="sr" for="announcement">Announcement</label><input id="announcement" maxlength="160" value="Recess starts now! 🎉" required><button type="submit" id="announceButton">Send update <span aria-hidden="true">↗</span></button></form>
-    <div class="hint">Try sending a message immediately <strong>after</strong> the polling browser checks.</div>
-  </section>
-  <section class="controls" aria-label="Demo settings"><div><strong>Polling interval</strong><small>How often should the left browser ask?</small></div><div class="slider-wrap"><input type="range" id="interval" min="1" max="10" value="5"><output for="interval" id="intervalLabel">5 seconds</output></div><button class="ghost" id="resetCounters" type="button">Reset display counters</button></section>
-  <section class="panels">
-    <article class="panel polling" aria-labelledby="pollTitle"><div class="panel-head"><div><span class="method-tag">METHOD 01</span><h2 id="pollTitle">🔁 AJAX Polling</h2><p>“Any news? … Any news? … Any news?”</p></div><div class="state-pill" id="pollState">● Checking repeatedly</div></div>
-      <div class="scene" aria-label="Polling communication diagram"><div class="character"><span class="char-emoji">💻</span><strong>Browser</strong><small>(student)</small></div><div class="lane"><div class="arrow right" id="pollRequest">REQUEST →</div><div class="arrow left" id="pollResponse">← RESPONSE</div></div><div class="character"><span class="char-emoji">🗄️</span><strong>Server</strong><small>(teacher's board)</small></div></div>
-      <div class="explain"><strong id="pollHeadline">Waiting for next check…</strong><p id="pollExplanation">The browser asks every 5 seconds, even when there is no new announcement.</p></div>
-      <div class="message" id="pollMessage" aria-live="polite"><span>Latest received message</span><strong>Waiting for an update…</strong></div>
-      <div class="metrics"><div><strong id="pollCount">0</strong><span>HTTP requests</span></div><div><strong id="pollNewCount">0</strong><span>New updates received</span></div><div><strong id="pollDelay">—</strong><span>Last delivery delay</span></div></div>
-      <div class="events"><div class="events-title">📋 What's happening? <span>live activity</span></div><ol id="pollEvents" aria-live="polite"></ol></div>
-      <div class="analogy">🚪 <strong>Like knocking on a door:</strong> you ask again and again until there's news.</div>
-    </article>
-    <article class="panel sockets" aria-labelledby="socketTitle"><div class="panel-head"><div><span class="method-tag">METHOD 02</span><h2 id="socketTitle">⚡ WebSockets</h2><p>“We are connected. Just tell me when!”</p></div><div class="state-pill" id="wsState">● Connecting…</div></div>
-      <div class="scene" aria-label="WebSocket communication diagram"><div class="character"><span class="char-emoji">💻</span><strong>Browser</strong><small>(student)</small></div><div class="lane socket-lane"><div class="tunnel" id="wsTunnel"><div class="tunnel-arrows">⇄</div><span>OPEN CONNECTION</span></div></div><div class="character"><span class="char-emoji">🗄️</span><strong>Server</strong><small>(teacher's board)</small></div></div>
-      <div class="explain"><strong id="wsHeadline">Making a connection…</strong><p id="wsExplanation">Once connected, the server can send an announcement right away.</p></div>
-      <div class="message" id="wsMessage" aria-live="polite"><span>Latest received message</span><strong>Waiting for an update…</strong></div>
-      <div class="metrics"><div><strong id="wsCount">0</strong><span>Messages pushed</span></div><div><strong id="wsConnects">0</strong><span>Connections opened</span></div><div><strong id="wsDelay">—</strong><span>Last delivery delay</span></div></div>
-      <div class="events"><div class="events-title">📋 What's happening? <span>live activity</span></div><ol id="wsEvents" aria-live="polite"></ol></div>
-      <div class="analogy">📞 <strong>Like a phone call:</strong> stay connected and talk whenever you want.</div>
-    </article>
-  </section>
-  <section class="bottom"><div class="bottom-heading"><h2>What should we notice?</h2><p>Both methods work. The big difference is <em>how</em> they find out about news.</p></div><div class="takeaways"><div><span>🔁</span><strong>AJAX Polling</strong><p>Repeated HTTP checks. Easy to understand, but extra requests can happen when nothing has changed.</p></div><div><span>⚡</span><strong>WebSockets</strong><p>One ongoing, two-way connection. Great when the app needs frequent, immediate updates.</p></div><div><span>🧠</span><strong>Remember!</strong><p><b>Polling = keep asking.</b><br><b>WebSockets = keep talking.</b></p></div></div></section>
-  <footer>Runs on your own computer • Same server • Real HTTP polling + real WebSocket connection • No external cloud account</footer>
-</main>
-<script src="app.js"></script>
-</body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f8f2" />
+    <title>Signal Lab — AJAX Polling vs WebSockets</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <svg
+      class="svg-library"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <symbol id="icon-arrow" viewBox="0 0 24 24">
+        <path d="M5 12h14m-6-6 6 6-6 6" />
+      </symbol>
+      <symbol id="icon-bolt" viewBox="0 0 24 24">
+        <path d="m13 2-9 12h7l-1 8 10-13h-8z" />
+      </symbol>
+      <symbol id="icon-repeat" viewBox="0 0 24 24">
+        <path
+          d="M19 8a8 8 0 0 0-13-2L3 9m0-6v6h6m-4 7a8 8 0 0 0 13 2l3-3m0 6v-6h-6"
+        />
+      </symbol>
+      <symbol id="icon-send" viewBox="0 0 24 24">
+        <path d="m21 3-7 18-4-7-7-4 18-7ZM10 14 21 3" />
+      </symbol>
+      <symbol id="browser-art" viewBox="0 0 140 120">
+        <ellipse
+          cx="70"
+          cy="108"
+          rx="56"
+          ry="7"
+          fill="currentColor"
+          opacity=".08"
+        />
+        <path
+          d="M57 85h26l4 16H53z"
+          fill="#e1e6df"
+          stroke="#354d43"
+          stroke-width="2"
+        />
+        <rect
+          x="13"
+          y="12"
+          width="114"
+          height="76"
+          rx="9"
+          fill="#fffef9"
+          stroke="#354d43"
+          stroke-width="2.3"
+        />
+        <path d="M14 30h112" stroke="#354d43" stroke-width="2" />
+        <g fill="currentColor">
+          <circle cx="24" cy="22" r="2" />
+          <circle cx="32" cy="22" r="2" opacity=".5" />
+          <circle cx="40" cy="22" r="2" opacity=".25" />
+        </g>
+        <rect
+          x="24"
+          y="40"
+          width="28"
+          height="35"
+          rx="4"
+          fill="currentColor"
+          opacity=".12"
+        />
+        <path
+          d="M65 45h47M65 55h32M65 65h40"
+          stroke="currentColor"
+          stroke-width="4"
+          stroke-linecap="round"
+          opacity=".4"
+        />
+        <path
+          d="m31 57 5 5 9-12"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          fill="none"
+        />
+        <path
+          d="M48 102h44"
+          stroke="#354d43"
+          stroke-width="3"
+          stroke-linecap="round"
+        />
+      </symbol>
+      <symbol id="server-art" viewBox="0 0 140 120">
+        <ellipse
+          cx="70"
+          cy="108"
+          rx="46"
+          ry="7"
+          fill="currentColor"
+          opacity=".08"
+        />
+        <path
+          d="m35 23 11-11h49l10 11v75H35z"
+          fill="#e1e6df"
+          stroke="#354d43"
+          stroke-width="2.3"
+          stroke-linejoin="round"
+        />
+        <rect
+          x="29"
+          y="23"
+          width="82"
+          height="25"
+          rx="6"
+          fill="#fffef9"
+          stroke="#354d43"
+          stroke-width="2.3"
+        />
+        <rect
+          x="29"
+          y="49"
+          width="82"
+          height="25"
+          rx="6"
+          fill="#fffef9"
+          stroke="#354d43"
+          stroke-width="2.3"
+        />
+        <rect
+          x="29"
+          y="75"
+          width="82"
+          height="25"
+          rx="6"
+          fill="#fffef9"
+          stroke="#354d43"
+          stroke-width="2.3"
+        />
+        <g fill="currentColor">
+          <circle cx="43" cy="36" r="3.5" />
+          <circle cx="43" cy="62" r="3.5" />
+          <circle cx="43" cy="88" r="3.5" />
+        </g>
+        <path
+          d="M79 36h18M79 62h18M79 88h18"
+          stroke="#354d43"
+          stroke-width="3"
+          stroke-linecap="round"
+        />
+        <path d="M42 101v4m56-4v4" stroke="#354d43" stroke-width="3" />
+      </symbol>
+    </svg>
+    <div class="shell">
+      <header class="topbar">
+        <a class="brand" href="#"
+          ><span class="brand-mark"><i></i><i></i><i></i></span>signal<span
+            >lab</span
+          ><span class="brand-divider"></span
+          ><small>THE INTERACTIVE WEB LAB</small></a
+        ><a class="lesson-link" href="#takeaways"
+          >The takeaway <span>↗</span></a
+        >
+      </header>
+      <main>
+        <section class="hero">
+          <div class="hero-copy">
+            <div class="eyebrow">
+              <span></span> EXPERIMENT 01 / REAL-TIME COMMUNICATION
+            </div>
+            <h1>Same message.<br />Two ways to <em>connect.</em></h1>
+            <p>
+              One browser keeps asking. The other stays connected.<br
+                class="desktop-break"
+              />
+              Send an announcement and watch the difference unfold.
+            </p>
+            <div class="hero-tags">
+              <span><i class="live-dot"></i> Live experiment</span
+              ><span>No coding needed</span><span>Made to explore</span>
+            </div>
+          </div>
+          <div
+            class="hero-art"
+            aria-label="Polling asks repeatedly; WebSockets keep a connection open"
+            role="img"
+          >
+            <div class="art-label">A LITTLE PREVIEW</div>
+            <div class="preview-row">
+              <span class="preview-node">YOU</span>
+              <div class="preview-path asking">
+                <span>Anything new?</span><i></i><i></i><i></i>
+              </div>
+              <span class="preview-node server-node">SERVER</span>
+            </div>
+            <div class="preview-row">
+              <span class="preview-node">YOU</span>
+              <div class="preview-path connected">
+                <span>I'll keep you posted.</span>
+                <div>←<b>✦</b>→</div>
+              </div>
+              <span class="preview-node server-node">SERVER</span>
+            </div>
+            <div class="art-caption">
+              Keep asking. <span>Or keep a connection.</span>
+            </div>
+          </div>
+        </section>
+        <section class="teacher" aria-labelledby="teacherTitle">
+          <div class="teacher-copy">
+            <span class="step-number">01</span>
+            <div>
+              <h2 id="teacherTitle">Make an announcement</h2>
+              <p>You're the teacher. Give both browsers some news.</p>
+            </div>
+            <span class="board-label">THE CONTROL ROOM</span>
+          </div>
+          <form id="announceForm">
+            <label class="sr" for="announcement">Announcement</label>
+            <div class="input-wrap">
+              <svg class="icon" aria-hidden="true">
+                <use href="#icon-send" /></svg
+              ><input
+                id="announcement"
+                maxlength="160"
+                value="Recess starts now!"
+                required
+                autocomplete="off"
+              /><span id="charCount" aria-hidden="true">17 / 160</span>
+            </div>
+            <button type="submit" id="announceButton">
+              Send announcement
+              <svg class="icon" aria-hidden="true">
+                <use href="#icon-arrow" />
+              </svg>
+            </button>
+          </form>
+          <div class="teacher-bottom">
+            <p class="hint">
+              <span>↳</span> Try sending just after the polling browser checks.
+            </p>
+            <p id="sendStatus" role="status">
+              One message. Same server. Two delivery methods.
+            </p>
+          </div>
+        </section>
+        <section class="experiment" aria-labelledby="experimentTitle">
+          <div class="experiment-heading">
+            <div>
+              <span class="step-number">02</span>
+              <h2 id="experimentTitle">Watch the conversation</h2>
+            </div>
+            <button class="ghost" id="resetCounters" type="button">
+              <svg class="icon" aria-hidden="true">
+                <use href="#icon-repeat" />
+              </svg>
+              Reset counters
+            </button>
+          </div>
+          <div class="controls">
+            <label for="interval"
+              >Polling interval
+              <span>Give the waiting a little more time.</span></label
+            >
+            <div class="slider-wrap">
+              <span>1s</span
+              ><input
+                type="range"
+                id="interval"
+                min="1"
+                max="10"
+                value="5"
+              /><span>10s</span
+              ><output for="interval" id="intervalLabel">5 seconds</output>
+            </div>
+          </div>
+          <div class="panels">
+            <article class="panel polling" aria-labelledby="pollTitle">
+              <div class="panel-head">
+                <div class="method-heading">
+                  <span class="method-icon"
+                    ><svg class="icon" aria-hidden="true">
+                      <use href="#icon-repeat" /></svg
+                  ></span>
+                  <div>
+                    <span class="method-tag">THE REPEATED CHECK-IN</span>
+                    <h3 id="pollTitle">AJAX Polling</h3>
+                  </div>
+                </div>
+                <span class="state-pill" id="pollState"
+                  >Checking repeatedly</span
+                >
+              </div>
+              <div
+                class="scene"
+                role="img"
+                aria-label="Browser sends a request to the server, which returns a response on each polling check."
+              >
+                <div class="scene-topline">
+                  <span>REQUEST. RESPONSE. REPEAT.</span
+                  ><span class="scene-code">HTTP</span>
+                </div>
+                <div class="scene-network">
+                  <div class="character">
+                    <svg class="device" aria-hidden="true">
+                      <use href="#browser-art" /></svg
+                    ><strong>Browser</strong><small>the student</small>
+                  </div>
+                  <div class="lane">
+                    <div class="arrow right" id="pollRequest">
+                      <span>Any news?</span>
+                      <div class="wire"><b>→</b><i></i></div>
+                    </div>
+                    <div class="arrow left" id="pollResponse">
+                      <div class="wire"><b>←</b><i></i></div>
+                      <span>Here's the latest.</span>
+                    </div>
+                  </div>
+                  <div class="character">
+                    <svg class="device" aria-hidden="true">
+                      <use href="#server-art" /></svg
+                    ><strong>Server</strong><small>the teacher's board</small>
+                  </div>
+                </div>
+                <div class="countdown">
+                  <span
+                    >Next check in
+                    <strong id="pollCountdown">5.0s</strong></span
+                  >
+                  <div class="countdown-track"><i id="pollProgress"></i></div>
+                </div>
+              </div>
+              <div class="explain">
+                <span class="explain-dot"></span>
+                <div>
+                  <strong id="pollHeadline">Waiting for the next check…</strong>
+                  <p id="pollExplanation">
+                    The browser checks every 5 seconds, even when nothing
+                    changes.
+                  </p>
+                </div>
+              </div>
+              <div class="message" id="pollMessage" aria-live="polite">
+                <span><i></i> LATEST RECEIVED MESSAGE</span
+                ><strong>Nothing on the board yet.</strong>
+              </div>
+              <div class="metrics">
+                <div>
+                  <strong id="pollCount">0</strong><span>HTTP requests</span>
+                </div>
+                <div>
+                  <strong id="pollNewCount">0</strong
+                  ><span>Updates received</span>
+                </div>
+                <div>
+                  <strong id="pollDelay">—</strong
+                  ><span>Last delivery delay</span>
+                </div>
+              </div>
+              <details class="events" open>
+                <summary>Activity log <span>LIVE</span></summary>
+                <ol id="pollEvents" aria-label="Polling activity"></ol>
+              </details>
+              <div class="analogy">
+                <svg class="icon" aria-hidden="true">
+                  <use href="#icon-repeat" />
+                </svg>
+                <p>
+                  <strong>Like knocking on a door.</strong><br />You keep
+                  asking, even when there's nothing new.
+                </p>
+              </div>
+            </article>
+            <article class="panel sockets" aria-labelledby="socketTitle">
+              <div class="panel-head">
+                <div class="method-heading">
+                  <span class="method-icon"
+                    ><svg class="icon" aria-hidden="true">
+                      <use href="#icon-bolt" /></svg
+                  ></span>
+                  <div>
+                    <span class="method-tag">THE ALWAYS-OPEN LINE</span>
+                    <h3 id="socketTitle">WebSockets</h3>
+                  </div>
+                </div>
+                <span class="state-pill" id="wsState">Connecting</span>
+              </div>
+              <div
+                class="scene"
+                role="img"
+                aria-label="An open two-way connection lets the server push a new message straight to the browser."
+              >
+                <div class="scene-topline">
+                  <span>CONNECT ONCE. STAY IN TOUCH.</span
+                  ><span class="scene-code">WS</span>
+                </div>
+                <div class="scene-network">
+                  <div class="character">
+                    <svg class="device" aria-hidden="true">
+                      <use href="#browser-art" /></svg
+                    ><strong>Browser</strong><small>the student</small>
+                  </div>
+                  <div class="lane socket-lane">
+                    <span class="connection-caption"
+                      >A two-way conversation</span
+                    >
+                    <div class="tunnel" id="wsTunnel">
+                      <span>←</span
+                      ><i class="packet"
+                        ><svg class="icon" aria-hidden="true">
+                          <use href="#icon-bolt" /></svg></i
+                      ><span>→</span>
+                    </div>
+                    <span class="connection-label" id="connectionLabel"
+                      >CONNECTING</span
+                    >
+                  </div>
+                  <div class="character">
+                    <svg class="device" aria-hidden="true">
+                      <use href="#server-art" /></svg
+                    ><strong>Server</strong><small>the teacher's board</small>
+                  </div>
+                </div>
+                <div class="connection-footer">
+                  <i class="live-dot"></i
+                  ><span id="connectionFooter"
+                    >Opening a direct line to the server</span
+                  >
+                </div>
+              </div>
+              <div class="explain">
+                <span class="explain-dot"></span>
+                <div>
+                  <strong id="wsHeadline">Making a connection…</strong>
+                  <p id="wsExplanation">
+                    Once connected, the server can send an announcement right
+                    away.
+                  </p>
+                </div>
+              </div>
+              <div class="message" id="wsMessage" aria-live="polite">
+                <span><i></i> LATEST RECEIVED MESSAGE</span
+                ><strong>Nothing on the board yet.</strong>
+              </div>
+              <div class="metrics">
+                <div>
+                  <strong id="wsCount">0</strong><span>Messages pushed</span>
+                </div>
+                <div>
+                  <strong id="wsConnects">0</strong
+                  ><span>Connections opened</span>
+                </div>
+                <div>
+                  <strong id="wsDelay">—</strong
+                  ><span>Last delivery delay</span>
+                </div>
+              </div>
+              <details class="events" open>
+                <summary>Activity log <span>LIVE</span></summary>
+                <ol id="wsEvents" aria-label="WebSocket activity"></ol>
+              </details>
+              <div class="analogy">
+                <svg class="icon" aria-hidden="true">
+                  <use href="#icon-bolt" />
+                </svg>
+                <p>
+                  <strong>Like staying on a phone call.</strong><br />The line
+                  is open. Share news as soon as it happens.
+                </p>
+              </div>
+            </article>
+          </div>
+          <p class="measurement-note">
+            Delivery delay is approximate: time from the server posting a
+            message to this browser receiving it.
+          </p>
+        </section>
+        <section class="bottom" id="takeaways" aria-labelledby="takeawayTitle">
+          <div class="bottom-heading">
+            <span class="eyebrow">THE BIG PICTURE</span>
+            <h2 id="takeawayTitle">It’s all about <em>who starts.</em></h2>
+            <p>Same destination. A different conversation.</p>
+          </div>
+          <div class="takeaways">
+            <div>
+              <span class="takeaway-index">01 / POLLING</span>
+              <h3>The browser asks.</h3>
+              <p>
+                Simple, scheduled check-ins. Useful for occasional updates when
+                a little waiting is okay.
+              </p>
+              <span class="takeaway-example"
+                >Think: a dashboard refreshing its numbers</span
+              >
+            </div>
+            <div>
+              <span class="takeaway-index">02 / WEBSOCKETS</span>
+              <h3>The server can tell.</h3>
+              <p>
+                A persistent, two-way connection. Useful when updates need to
+                arrive as they happen.
+              </p>
+              <span class="takeaway-example"
+                >Think: a live chat or multiplayer game</span
+              >
+            </div>
+            <div class="remember">
+              <span class="takeaway-index">TAKE THIS WITH YOU</span>
+              <h3>Polling keeps asking.<br />WebSockets stay connected.</h3>
+              <p>
+                Neither wins every time. Choose the conversation your app needs.
+              </p>
+              <span class="remember-star" aria-hidden="true">✳</span>
+            </div>
+          </div>
+        </section>
+      </main>
+      <footer>
+        <a class="brand footer-brand" href="#">signal<span>lab</span></a>
+        <p>Small experiments. Clearer understanding.</p>
+        <span><i class="live-dot"></i> Real HTTP + real WebSockets</span>
+      </footer>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>
